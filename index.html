@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Empalmes por traslapo NSR-10</title>
+<meta name="description" content="Calculadora de empalmes por traslapo a tracción según NSR-10 (C.12.2.2 y C.12.15). Erotismo Estructural EROES.">
+<meta name="theme-color" content="#1A3557">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Empalmes EROES">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for structural engineers, with a learning mode for social media followers
+   IDEA the splice detail drawn on a structural sheet: two bars overlapping inside a beam, with a dimension line
+   PICTURE live elevation of the lap splice, overlap length to scale, animating when any input changes
+   COLOUR EROES brand: white ground, navy #1A3557 bands, green #2E7D32 for the result, orange only for warnings
+   TYPE Barlow Semi Condensed (drawing lettering) + Barlow
+   LAYOUT laptop: inputs left 360px, result and drawing right; phone: title, result + drawing, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1726);--surf:light-dark(#f2f5f9,#15233a);--line:light-dark(#d3dbe6,#2a3d5c);--ink:light-dark(#0e1b2c,#e7edf5);--mut:light-dark(#4b5b72,#9fb0c8);--navy:light-dark(#1A3557,#7fa6d8);--navyF:#1A3557;--green:light-dark(#2E7D32,#5cbf62);--greenF:#2E7D32;--warn:light-dark(#b4470e,#f0955a);--conc:light-dark(#e4e8ee,#1d2c45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+body.quick .learn{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--navyF);color:#fff;padding-block:18px 22px}
+.top .wrap{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between}
+.brand{font:600 15px/1.2 "Barlow Semi Condensed",sans-serif;color:#bcd0ea;margin-bottom:6px}
+.brand b{color:#fff}
+.top h1{font-size:clamp(32px,4.6vw,50px);font-weight:700}
+.top p{margin:6px 0 0;color:#cfdcee;max-width:62ch}
+.seg{display:flex;background:rgba(255,255,255,.1);border-radius:10px;padding:4px;gap:4px}
+.seg button{min-height:44px;padding:0 16px;border:0;border-radius:7px;background:transparent;color:#dbe6f5;cursor:pointer;font-weight:600}
+.seg button[aria-pressed=true]{background:#fff;color:var(--navyF)}
+.inst{min-height:44px;padding:0 18px;border:0;border-radius:8px;background:#2E7D32;color:#fff;font-weight:600;cursor:pointer}
+.ios{background:#24456f;color:#e3ecf7;font-size:14px;padding:10px max(5vw,16px);text-align:center}
+.top{padding-top:max(18px,env(safe-area-inset-top))}
+</style>
+<div class="ios hidden" id="iosTip">Para instalarla en iPhone: toque Compartir y luego "Agregar a inicio".</div>
+<header class="top band">
+  <div class="wrap">
+    <div>
+      <div class="brand"><b>Erotismo Estructural</b> EROES</div>
+      <h1>Empalmes por traslapo a tracción NSR-10</h1>
+      <p>Longitud de empalme de barras corrugadas por el método simplificado de C.12.2.2 y las clases A y B de C.12.15.1.</p>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+    <button id="bInst" class="inst hidden" type="button">Instalar app</button>
+    <div class="seg" role="group" aria-label="Modo de uso">
+      <button id="mQuick" type="button" aria-pressed="false">Modo rápido</button>
+      <button id="mLearn" type="button" aria-pressed="true">Modo aprendizaje</button>
+    </div>
+    </div>
+  </div>
+</header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.inputs{display:grid;gap:14px}
+.f label{display:block;font-weight:600;font-size:15px;margin-bottom:4px}
+.f label small{font-weight:500;color:var(--mut)}
+.f select,.f input[type=number],.f input[type=text]{width:100%;min-height:44px;padding:8px 12px;font-size:16px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+.f select:hover,.f input:hover{border-color:var(--navy)}
+.f .learn{font-size:14px;color:var(--mut);margin:6px 0 0;line-height:1.45}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.box{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.box h3{font-size:18px;margin-bottom:6px}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:15px;line-height:1.4;cursor:pointer}
+.chk input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--greenF)}
+.verdict{margin-top:6px;font-weight:600;font-size:15px}
+.verdict.ok{color:var(--green)}.verdict.no{color:var(--warn)}
+.hidden{display:none!important}
+</style>
+<section class="band" style="padding-top:clamp(20px,3vw,36px)">
+<div class="wrap main">
+
+<style>
+.out{grid-column:2;grid-row:1}
+.inputs{grid-column:1;grid-row:1}
+.res{display:flex;flex-wrap:wrap;align-items:end;gap:8px 28px}
+.big{font:700 clamp(60px,9vw,104px)/.9 "Barlow Semi Condensed",sans-serif;color:var(--green);letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.big small{font-size:.42em;letter-spacing:0;margin-left:6px}
+.resTx{padding-bottom:8px}
+.resTx h2{font-size:clamp(22px,2.6vw,30px)}
+.resTx p{margin:4px 0 0;color:var(--mut)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:18px}
+.figs div{background:var(--bg);padding:10px 14px}
+.figs b{display:block;font:600 26px/1.1 "Barlow Semi Condensed",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.figs span{font-size:13px;color:var(--mut)}
+.fig{position:relative;min-height:300px;margin-top:16px;border-radius:12px;overflow:hidden;background:var(--surf);border:1px solid var(--line)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:"Barlow Semi Condensed",Barlow,sans-serif;paint-order:stroke;stroke:var(--surf);stroke-width:4px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.btn{min-height:44px;padding:0 18px;border-radius:8px;border:1.5px solid var(--navy);background:transparent;color:var(--navy);font-weight:600;cursor:pointer}
+.btn:hover{background:color-mix(in srgb,var(--navy) 10%,transparent)}
+.btn.pri{background:var(--greenF);border-color:var(--greenF);color:#fff}
+.btn.pri:hover{background:#25692a}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.msg{font-size:14px;color:var(--mut);align-self:center}
+.sticky{display:none}
+@media(max-width:820px){.main{grid-template-columns:minmax(0,1fr)}.out{grid-column:1;grid-row:1}.inputs{grid-column:1;grid-row:2}}
+@media(max-width:600px){.sticky{display:flex;position:sticky;top:0;z-index:5;background:var(--greenF);color:#fff;justify-content:space-between;align-items:center;padding:8px 16px;font-weight:600}.sticky b{font:700 22px "Barlow Semi Condensed",sans-serif}.fig{min-height:240px}}
+</style>
+<div class="out">
+  <div class="res">
+    <div class="big" id="rBig" aria-live="polite">73<small>cm</small></div>
+    <div class="resTx">
+      <h2 id="rTitle">Empalme Clase B a tracción</h2>
+      <p id="rSub">Barra No. 4 (1/2"), f'c 21 MPa, fy 420 MPa</p>
+    </div>
+  </div>
+  <div class="figs" id="figs"></div>
+  <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Esquema en alzado del empalme por traslapo"></svg></div>
+  <div class="actions">
+    <button class="btn pri" id="bPdf" type="button">Descargar memoria PDF</button>
+    <button class="btn" id="bCopyM" type="button">Copiar memoria</button>
+    <button class="btn" id="bReset" type="button">Restablecer</button>
+    <span class="msg" id="aMsg"></span>
+  </div>
+</div>
+
+<div class="inputs">
+  <div class="f">
+    <label for="iBar">Barra a empalmar</label>
+    <select id="iBar"></select>
+    <p class="learn">Diámetros nominales de la Tabla C.3.5.3-1. Las barras No. 14 y No. 18 no se pueden empalmar por traslapo (C.12.14.2.1).</p>
+  </div>
+  <div class="row2">
+    <div class="f">
+      <label for="iFc">f'c <small>(MPa)</small></label>
+      <select id="iFc">
+        <option value="17.5">17.5 (2500 psi)</option>
+        <option value="21" selected>21 (3000 psi)</option>
+        <option value="24.5">24.5 (3500 psi)</option>
+        <option value="28">28 (4000 psi)</option>
+        <option value="31.5">31.5 (4500 psi)</option>
+        <option value="35">35 (5000 psi)</option>
+        <option value="42">42 (6000 psi)</option>
+        <option value="otro">Otro valor</option>
+      </select>
+    </div>
+    <div class="f">
+      <label for="iFy">fy <small>(MPa)</small></label>
+      <select id="iFy">
+        <option value="280">280 (Grado 40)</option>
+        <option value="420" selected>420 (Grado 60)</option>
+        <option value="520">520 (Grado 75)</option>
+      </select>
+    </div>
+  </div>
+  <div class="f hidden" id="fcOtroBox">
+    <label for="iFcO">f'c personalizado <small>(MPa)</small></label>
+    <input id="iFcO" type="number" min="17" max="100" step="0.5" value="21" inputmode="decimal">
+  </div>
+  <div class="f">
+    <label for="iCaso">Condición de separación y recubrimiento</label>
+    <select id="iCaso">
+      <option value="1" selected>Caso 1: despieces normales</option>
+      <option value="2">Otros casos (Caso 2)</option>
+    </select>
+    <p class="learn">Caso 1 aplica si la separación libre es ≥ db, el recubrimiento libre ≥ db y hay estribos no menores al mínimo a lo largo de ℓd; o si la separación libre es ≥ 2db y el recubrimiento libre ≥ db. Si no se cumple (poco recubrimiento, barras muy juntas, sin estribos), use Otros casos.</p>
+  </div>
+  <div class="f">
+    <label for="iPt">ψt, ubicación de la barra</label>
+    <select id="iPt">
+      <option value="1" selected>1.0: otras situaciones</option>
+      <option value="1.3">1.3: barra horizontal con más de 300 mm de concreto fresco debajo</option>
+    </select>
+    <p class="learn">C.12.2.4 (a). El 1.3 castiga las barras superiores de vigas peraltadas y losas gruesas: el concreto exuda agua y aire bajo la barra y la adherencia baja.</p>
+  </div>
+  <div class="f">
+    <label for="iPe">ψe, recubrimiento epóxico</label>
+    <select id="iPe">
+      <option value="1" selected>1.0: barra sin recubrimiento epóxico</option>
+      <option value="1.2">1.2: barra epóxica, otros casos</option>
+      <option value="1.5">1.5: barra epóxica con recubrimiento &lt; 3db o separación libre &lt; 6db</option>
+    </select>
+    <p class="learn">C.12.2.4 (b). El producto ψt·ψe no necesita ser mayor que 1.7.</p>
+  </div>
+  <div class="f">
+    <label for="iLam">λ, tipo de concreto</label>
+    <select id="iLam">
+      <option value="1" selected>1.0: concreto de peso normal</option>
+      <option value="0.85">0.85: concreto liviano con arena de peso normal</option>
+      <option value="0.75">0.75: concreto liviano en todos sus componentes</option>
+    </select>
+    <p class="learn">C.8.6.1. Con concreto liviano la adherencia es menor y la longitud crece.</p>
+  </div>
+  <div class="box">
+    <h3>Clase de empalme</h3>
+    <div class="f" style="margin-bottom:8px">
+      <label for="iCls" class="hidden">Clase de empalme</label>
+      <select id="iCls">
+        <option value="B" selected>Clase B: 1.3 ℓd</option>
+        <option value="A">Clase A: 1.0 ℓd</option>
+      </select>
+    </div>
+    <p class="learn" style="font-size:14px;color:var(--mut);margin:0 0 4px">C.12.15.2 solo permite Clase A si se cumplen las dos condiciones:</p>
+    <label class="chk"><input type="checkbox" id="c1"> El As colocado es al menos 2 veces el As requerido en toda la longitud del empalme</label>
+    <label class="chk"><input type="checkbox" id="c2"> Se empalma la mitad o menos del refuerzo total dentro de la longitud de traslapo requerida</label>
+    <div class="verdict" id="verd"></div>
+  </div>
+  <div class="row2 learn">
+    <div class="f"><label for="iProj">Proyecto <small>(para el PDF)</small></label><input id="iProj" type="text" placeholder="Opcional"></div>
+    <div class="f"><label for="iElem">Elemento <small>(para el PDF)</small></label><input id="iElem" type="text" placeholder="Viga V-201, eje 3"></div>
+  </div>
+</div>
+
+</div>
+</section>
+<div class="sticky" id="stk"><span id="stkT">Clase B, No. 4</span><b id="stkV">73 cm</b></div>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.sec h2{font-size:clamp(26px,3vw,34px);margin-bottom:12px}
+.alerts{display:grid;gap:10px}
+.al{border-left:4px solid var(--green);background:var(--surf);padding:10px 14px;border-radius:0 10px 10px 0}
+.al.warn{border-color:var(--warn)}
+.al.info{border-color:var(--navy)}
+.al b{display:block;font-size:15px}
+.al p{margin:2px 0 0;font-size:14px;color:var(--mut);line-height:1.45}
+.steps{list-style:none;padding:0;margin:0;counter-reset:s;display:grid;gap:10px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start}
+.steps li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--navyF);color:#fff;display:grid;place-items:center;font-weight:600;font-size:14px}
+.steps b{font-weight:600}
+.steps .eq{display:block;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.steps .ref{font-size:13px;color:var(--mut)}
+.steps .learn{display:block;font-size:14px;color:var(--mut)}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="background:var(--surf);border-block:1px solid var(--line)">
+  <div class="wrap two">
+    <div class="sec">
+      <h2>Paso a paso del cálculo</h2>
+      <ol class="steps" id="steps"></ol>
+    </div>
+    <div class="sec">
+      <h2>Alertas normativas</h2>
+      <div class="alerts" id="alerts"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;font-size:14px;color:var(--mut);border-bottom:2px solid var(--navy)}
+th:first-child,td:first-child{text-align:left}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--surf)}
+tbody tr.sel{background:color-mix(in srgb,var(--green) 14%,transparent);font-weight:600}
+tbody tr.sel td:first-child{box-shadow:inset 4px 0 var(--green)}
+.thead{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end;justify-content:space-between;margin-bottom:12px}
+.thead p{margin:4px 0 0;color:var(--mut);font-size:15px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:8px 6px}}
+</style>
+<section class="band">
+  <div class="wrap sec">
+    <div class="thead">
+      <div>
+        <h2 style="margin:0">Tabla de empalmes No. 2 a No. 11</h2>
+        <p id="tSub">Con los mismos f'c, fy, ψt, ψe, λ y condición. Toque una fila para dibujarla.</p>
+      </div>
+      <button class="btn" id="bCopyT" type="button">Copiar tabla para Excel</button>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Barra</th><th>db (mm)</th><th>ℓd (cm)</th><th>Clase A (cm)</th><th>Clase B (cm)</th><th>Ls / db</th></tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<style>
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:14px}
+.notes div{border-top:3px solid var(--navy);padding-top:10px}
+.notes b{display:block;font-family:"Barlow Semi Condensed",sans-serif;font-size:19px;line-height:1.15;margin-bottom:4px}
+.notes p{margin:0;font-size:15px;color:var(--mut)}
+.foot{background:var(--navyF);color:#cfdcee;font-size:14px}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+.foot b{color:#fff}
+</style>
+<section class="band learn" style="background:var(--surf);border-top:1px solid var(--line)">
+  <div class="wrap sec">
+    <h2>Lo que el detallado no puede olvidar</h2>
+    <div class="notes">
+      <div><b>Vigas DES (C.21.5.2.3)</b><p>Traslapos solo con estribos cerrados de confinamiento o espirales, separados máximo d/4 o 100 mm. Nunca dentro de nudos, ni a menos de 2h de la cara del nudo, ni donde el análisis indique fluencia por desplazamientos inelásticos.</p></div>
+      <div><b>Columnas DES (C.21.6.3.2)</b><p>Los traslapos van en la mitad central de la longitud libre, se diseñan como empalmes a tracción y se confinan con el refuerzo transversal especial.</p></div>
+      <div><b>Sin contacto (C.12.14.2.3)</b><p>En elementos a flexión, barras traslapadas sin contacto no pueden quedar separadas más de 1/5 de la longitud de traslapo ni más de 150 mm.</p></div>
+      <div><b>Barras en paquete (C.12.14.2.2)</b><p>El traslapo se basa en el ℓd de la barra individual aumentado 20 % para paquetes de 3 barras y 33 % para paquetes de 4. Los traslapos de barras individuales del paquete no se superponen.</p></div>
+      <div><b>Sin reducción por exceso de As</b><p>El factor (As requerido / As colocado) de C.12.2.5 no aplica al empalme: C.12.15.1 calcula ℓd sin él y sin el mínimo de 300 mm, y luego exige Ls ≥ 300 mm.</p></div>
+      <div><b>Compresión es otro cálculo</b><p>Esta herramienta es para empalmes a tracción. Los empalmes de columnas a compresión siguen C.12.16, con su propia longitud mínima.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer class="foot band" style="padding-block:20px">
+  <div class="wrap">
+    <span><b>Erotismo Estructural S.A.S.</b> EROES, Duitama, Boyacá</span>
+    <span>Herramienta de apoyo al diseño. La revisión y responsabilidad del diseño son del ingeniero diseñador.</span>
+  </div>
+</footer>
+
+<script src="jspdf.umd.min.js"></script>
+<script>
+{
+const BARS=[
+ {n:2,i:'1/4"',db:6.4},{n:3,i:'3/8"',db:9.5},{n:4,i:'1/2"',db:12.7},{n:5,i:'5/8"',db:15.9},{n:6,i:'3/4"',db:19.1},
+ {n:7,i:'7/8"',db:22.2},{n:8,i:'1"',db:25.4},{n:9,i:'1-1/8"',db:28.7},{n:10,i:'1-1/4"',db:32.3},{n:11,i:'1-3/8"',db:35.8}];
+const $=id=>document.getElementById(id);
+const DEF={bar:4,fc:'21',fcO:'21',fy:'420',caso:'1',pt:'1',pe:'1',lam:'1',cls:'B',c1:false,c2:false,proj:'',elem:'',mode:'learn'};
+const KEY='eroes-empalmes-v1';
+let st=Object.assign({},DEF);
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)st=Object.assign({},DEF,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+$('iBar').innerHTML=BARS.map(b=>`<option value="${b.n}">No. ${b.n} (${b.i}), db ${b.db} mm</option>`).join('');
+const f1=(x,d=1)=>x.toFixed(d);
+const fcVal=()=>st.fc==='otro'?Math.max(17,parseFloat(st.fcO)||21):parseFloat(st.fc);
+
+function calc(b){
+  const fc=fcVal(),fy=+st.fy,pt=+st.pt,pe=+st.pe,lam=+st.lam,c1=st.caso==='1';
+  const sq=Math.sqrt(fc),sqc=Math.min(sq,8.3),pp=pt*pe,ppc=Math.min(pp,1.7);
+  const small=b.n<=6,c=small?(c1?2.1:1.4):(c1?1.7:1.1);
+  const ldc=fy*ppc/(c*lam*sqc)*b.db,ld=Math.max(ldc,300);
+  const lsA=Math.max(ldc,300),lsB=Math.max(1.3*ldc,300);
+  const k=st.cls==='A'?1:1.3,lsc=k*ldc,ls=Math.max(lsc,300);
+  const up=v=>Math.ceil(v/10-1e-9);
+  const lsCm=up(ls);
+  return{fc,fy,pt,pe,lam,sq,sqc,pp,ppc,small,c,ldc,ld,k,lsc,ls,lsCm,ldCm:up(ld),aCm:up(lsA),bCm:up(lsB),obra:Math.ceil(lsCm/5)*5,ratio:Math.round(lsCm*10/b.db),c1};
+}
+const bar=()=>BARS.find(b=>b.n===+st.bar)||BARS[2];
+
+function alerts(b,r){
+  const a=[];
+  if(r.pp>1.7)a.push(['warn','Se limitó ψt·ψe a 1.7',`El producto ${f1(r.pt)} × ${f1(r.pe)} = ${f1(r.pp,2)} supera el tope de C.12.2.4. Se usa 1.7.`]);
+  if(r.sq>8.3)a.push(['warn','Se limitó √f\'c a 8.3 MPa',`√${r.fc} = ${f1(r.sq,2)} MPa. C.12.1.2 no permite usar más de 8.3 MPa en longitudes de desarrollo.`]);
+  if(r.lsc<300)a.push(['warn','Gobierna el mínimo de 300 mm',`${st.cls==='A'?'1.0':'1.3'} ℓd = ${f1(r.lsc,0)} mm es menor que 300 mm, así que el empalme queda en 30 cm (C.12.15.1).`]);
+  if(r.fc<21)a.push(['warn','f\'c menor que 21 MPa','Para elementos del sistema de resistencia sísmica con capacidad DMO o DES, C.21.1.4.2 exige f\'c ≥ 21 MPa.']);
+  if(st.fc==='otro'&&(parseFloat(st.fcO)||0)<17)a.push(['warn','f\'c por debajo de 17 MPa','NSR-10 no admite concreto estructural con f\'c < 17 MPa. El cálculo usa 17 MPa.']);
+  const okA=st.c1&&st.c2;
+  if(st.cls==='A'&&!okA)a.push(['warn','Clase A no justificada','Marcó Clase A pero no confirmó las dos condiciones de C.12.15.2. Sin ellas el empalme es Clase B.']);
+  if(st.cls==='B'&&okA)a.push(['info','Podría usar Clase A',`Con las dos condiciones de C.12.15.2 cumplidas el empalme baja a ${r.aCm} cm (ahorra ${r.bCm-r.aCm} cm por empalme).`]);
+  if(!r.c1)a.push(['info','Otros casos aumenta la longitud','Con poco recubrimiento o barras muy juntas el coeficiente baja de '+(r.small?'2.1 a 1.4':'1.7 a 1.1')+', y el empalme crece cerca de 50 %.']);
+  if(+st.lam<1)a.push(['info','Concreto liviano',`λ = ${st.lam} aumenta la longitud ${f1((1/+st.lam-1)*100,0)} % respecto al concreto de peso normal.`]);
+  if(b.n>=7&&r.c1)a.push(['info','Barra No. 7 o mayor','El coeficiente es 1.7 y no 2.1: las barras gruesas necesitan proporcionalmente más longitud.']);
+  if(!a.some(x=>x[0]==='warn'))a.unshift(['ok','Sin topes activos','El cálculo no tocó ningún límite de C.12.1.2, C.12.2.4 ni C.12.15.1.']);
+  return a;
+}
+
+function steps(b,r){
+  const L=st.cls==='A'?'1.0':'1.3';
+  return[
+   ['Diámetro nominal',`db = ${b.db} mm (No. ${b.n}, ${b.i})`,'Tabla C.3.5.3-1',''],
+   ['Raíz de f\'c',`√f'c = √${r.fc} = ${f1(r.sq,2)} MPa${r.sq>8.3?' → se usa 8.30 MPa':' ≤ 8.3 MPa'}`,'C.12.1.2','Se limita porque los ensayos de adherencia no respaldan concretos más resistentes.'],
+   ['Factores de modificación',`ψt·ψe = ${f1(r.pt)} × ${f1(r.pe)} = ${f1(r.pp,2)}${r.pp>1.7?' → se usa 1.70':''};  λ = ${f1(r.lam,2)}`,'C.12.2.4',''],
+   ['Coeficiente de la expresión',`Barra ${r.small?'No. 6 o menor':'No. 7 o mayor'}, ${r.c1?'Caso 1':'otros casos'} → ${r.c}`,'C.12.2.2','La tabla de C.12.2.2 ya incluye el efecto del tamaño de la barra y de (cb + Ktr)/db conservador.'],
+   ['Longitud de desarrollo',`ℓd = fy·ψt·ψe / (${r.c}·λ·√f'c) · db = ${r.fy} × ${f1(r.ppc,2)} / (${r.c} × ${f1(r.lam,2)} × ${f1(r.sqc,2)}) × ${b.db} = ${f1(r.ldc,1)} mm`,'C.12.2.2','Equivale a '+f1(r.ldc/b.db,1)+' db.'],
+   ['Empalme Clase '+st.cls,`Ls = ${L} × ${f1(r.ldc,1)} = ${f1(r.lsc,1)} mm ${r.lsc<300?'< 300 mm → Ls = 300 mm':'≥ 300 mm'}`,'C.12.15.1','ℓd va sin el mínimo de 300 mm y sin el factor de exceso de refuerzo; el mínimo se aplica al empalme.'],
+   ['Longitud a especificar',`Ls = ${r.lsCm} cm (al centímetro superior); en obra ${r.obra} cm`,'',''],
+  ];
+}
+
+let cur=null,target=0,anim=0;
+function render(){
+  const b=bar(),r=calc(b);
+  document.body.classList.toggle('quick',st.mode==='quick');
+  $('mQuick').setAttribute('aria-pressed',st.mode==='quick');$('mLearn').setAttribute('aria-pressed',st.mode!=='quick');
+  $('iBar').value=b.n;$('iFc').value=st.fc;$('iFcO').value=st.fcO;$('iFy').value=st.fy;$('iCaso').value=st.caso;$('iPt').value=st.pt;$('iPe').value=st.pe;$('iLam').value=st.lam;$('iCls').value=st.cls;$('c1').checked=st.c1;$('c2').checked=st.c2;$('iProj').value=st.proj;$('iElem').value=st.elem;
+  $('fcOtroBox').classList.toggle('hidden',st.fc!=='otro');
+  $('rBig').innerHTML=`${r.lsCm}<small>cm</small>`;
+  $('rTitle').textContent=`Empalme Clase ${st.cls} a tracción`;
+  $('rSub').textContent=`Barra No. ${b.n} (${b.i}), f'c ${r.fc} MPa, fy ${r.fy} MPa, ${r.c1?'Caso 1':'otros casos'}`;
+  $('stkT').textContent=`Clase ${st.cls}, No. ${b.n}`;$('stkV').textContent=`${r.lsCm} cm`;
+  const gov=r.lsc<300?'mínimo 300 mm':(st.cls==='A'?'1.0 ℓd':'1.3 ℓd');
+  $('figs').innerHTML=[[`${f1(r.ldc/10,1)} cm`,'ℓd calculada'],[`${r.ratio} db`,'Ls en diámetros'],[`${r.obra} cm`,'Ls para obra, cada 5 cm'],[gov,'Lo que gobierna']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+  const okA=st.c1&&st.c2,v=$('verd');
+  v.textContent=okA?'Se permite Clase A (C.12.15.2).':'Debe usar Clase B (C.12.15.3).';v.className='verdict '+(okA?'ok':'no');
+  $('alerts').innerHTML=alerts(b,r).map(a=>`<div class="al ${a[0]}"><b>${a[1]}</b><p>${a[2]}</p></div>`).join('');
+  $('steps').innerHTML=steps(b,r).map(s=>`<li><div><b>${s[0]}</b><span class="eq">${s[1]}</span>${s[2]?`<span class="ref">${s[2]}</span>`:''}${s[3]?`<span class="learn">${s[3]}</span>`:''}</div></li>`).join('');
+  $('tb').innerHTML=BARS.map(x=>{const q=calc(x);return`<tr data-n="${x.n}" class="${x.n===b.n?'sel':''}"><td>No. ${x.n} (${x.i})</td><td>${x.db}</td><td>${q.ldCm}</td><td>${q.aCm}</td><td>${q.bCm}</td><td>${q.ratio}</td></tr>`}).join('');
+  target=r.ls;
+  if(cur===null||matchMedia('(prefers-reduced-motion:reduce)').matches){cur=target;draw()}else tween();
+  save();
+}
+function tween(){
+  cancelAnimationFrame(anim);const from=cur,t0=performance.now(),D=450;
+  const step=t=>{const p=Math.min(1,(t-t0)/D),e=1-(1-p)**3;cur=from+(target-from)*e;draw();if(p<1)anim=requestAnimationFrame(step)};
+  anim=requestAnimationFrame(step);
+}
+const svg=$('svg');
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const b=bar(),r=calc(b),mx=24,S=Math.max(2400,cur*1.45),k=(W-2*mx)/S,L=cur*k,cx=W/2;
+  const y0=Math.max(70,H*.26),y1=H-Math.max(56,H*.2),cy=(y0+y1)/2,t=Math.max(5,Math.min(18,b.db*.42));
+  const xa=cx+L/2,xb=cx-L/2;
+  let st_='';for(let x=cx%(150*k);x<W;x+=150*k){if(150*k>=9)st_+=`<line x1="${x}" y1="${y0+9}" x2="${x}" y2="${y1-9}" stroke="var(--mut)" stroke-opacity=".35" stroke-width="2"/>`}
+  let ag='',s=7;for(let i=0;i<70;i++){s=s*16807%2147483647;const x=(s%1000)/1000*W;s=s*16807%2147483647;const y=y0+6+(s%1000)/1000*(y1-y0-12);ag+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${1+(i%3)}" fill="var(--mut)" fill-opacity=".14"/>`}
+  const sc=[100,200,250,500,1000,2000,5000].find(v=>v*k>=70)||5000,sl=sc*k,sx=W-mx-sl,sy=H-20;
+  const dy=y0-30;
+  svg.innerHTML=`<defs><pattern id="rb" width="7" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><line x1="0" y1="0" x2="0" y2="20" stroke="#fff" stroke-opacity=".35" stroke-width="2"/></pattern>
+  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker></defs>
+  <rect x="0" y="${y0}" width="${W}" height="${y1-y0}" fill="var(--conc)"/>
+  <line x1="0" y1="${y0}" x2="${W}" y2="${y0}" stroke="var(--navy)" stroke-width="2"/><line x1="0" y1="${y1}" x2="${W}" y2="${y1}" stroke="var(--navy)" stroke-width="2"/>
+  ${ag}${st_}
+  <rect x="${xb}" y="${y0}" width="${L}" height="${y1-y0}" fill="var(--green)" fill-opacity=".14"/>
+  <rect x="-10" y="${cy-t-1}" width="${xa+10}" height="${t}" rx="${t/2}" fill="var(--navy)"/><rect x="-10" y="${cy-t-1}" width="${xa+10}" height="${t}" rx="${t/2}" fill="url(#rb)"/>
+  <rect x="${xb}" y="${cy+1}" width="${W-xb+10}" height="${t}" rx="${t/2}" fill="var(--green)"/><rect x="${xb}" y="${cy+1}" width="${W-xb+10}" height="${t}" rx="${t/2}" fill="url(#rb)"/>
+  <line x1="${xb}" y1="${dy+6}" x2="${xb}" y2="${y0}" stroke="var(--ink)" stroke-dasharray="3 3"/><line x1="${xa}" y1="${dy+6}" x2="${xa}" y2="${y0}" stroke="var(--ink)" stroke-dasharray="3 3"/>
+  <line x1="${xb+1}" y1="${dy}" x2="${xa-1}" y2="${dy}" stroke="var(--ink)" stroke-width="1.5" marker-start="url(#ar)" marker-end="url(#ar)"/>
+  <text x="${cx}" y="${dy-10}" text-anchor="middle" font-size="18" font-weight="700" fill="var(--ink)">Ls = ${Math.ceil(cur/10-1e-9)} cm</text>
+  <text x="${mx}" y="${cy-t-10}" font-size="14" fill="var(--navy)" font-weight="600">Barra No. ${b.n} que llega</text>
+  <text x="${W-mx}" y="${cy+t+22}" text-anchor="end" font-size="14" fill="var(--green)" font-weight="600">Barra que continúa</text>
+  <text x="${mx}" y="${H-14}" font-size="14" fill="var(--mut)">db ${b.db} mm, grosor exagerado</text>
+  ${W>=420?`<line x1="${sx}" y1="${sy}" x2="${sx+sl}" y2="${sy}" stroke="var(--ink)" stroke-width="3"/><line x1="${sx}" y1="${sy-5}" x2="${sx}" y2="${sy+5}" stroke="var(--ink)" stroke-width="2"/><line x1="${sx+sl}" y1="${sy-5}" x2="${sx+sl}" y2="${sy+5}" stroke="var(--ink)" stroke-width="2"/><text x="${sx+sl/2}" y="${sy-9}" text-anchor="middle" font-size="13" fill="var(--mut)">${sc>=1000?sc/1000+' m':sc/10+' cm'}</text>`:''}`;
+}
+const ro=new ResizeObserver(draw);ro.observe($('fig'));
+
+const bind=(id,key,ev='change')=>$(id).addEventListener(ev,e=>{st[key]=e.target.type==='checkbox'?e.target.checked:e.target.value;if(key==='bar')st.bar=+st.bar;render()});
+bind('iBar','bar');bind('iFc','fc');bind('iFcO','fcO','input');bind('iFy','fy');bind('iCaso','caso');bind('iPt','pt');bind('iPe','pe');bind('iLam','lam');bind('iCls','cls');bind('c1','c1');bind('c2','c2');
+$('iProj').addEventListener('input',e=>{st.proj=e.target.value;save()});$('iElem').addEventListener('input',e=>{st.elem=e.target.value;save()});
+$('mQuick').onclick=()=>{st.mode='quick';render()};$('mLearn').onclick=()=>{st.mode='learn';render()};
+$('tb').addEventListener('click',e=>{const tr=e.target.closest('tr');if(tr){st.bar=+tr.dataset.n;render();$('fig').scrollIntoView({behavior:'smooth',block:'center'})}});
+$('bReset').onclick=()=>{const m=st.mode;st=Object.assign({},DEF,{mode:m});render();msg('Valores iniciales restablecidos.')};
+let mt=0;const msg=t=>{$('aMsg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('aMsg').textContent='',4000)};
+
+function memoText(){
+  const b=bar(),r=calc(b);
+  const L=[`EROTISMO ESTRUCTURAL S.A.S. (EROES)`,`Empalme por traslapo a tracción, NSR-10 C.12.2.2 y C.12.15`,st.proj?`Proyecto: ${st.proj}`:'',st.elem?`Elemento: ${st.elem}`:'','',
+   `Datos: barra No. ${b.n} (${b.i}), db = ${b.db} mm; f'c = ${r.fc} MPa; fy = ${r.fy} MPa; ψt = ${st.pt}; ψe = ${st.pe}; λ = ${st.lam}; ${r.c1?'Caso 1':'otros casos'}; Clase ${st.cls}`,''];
+  steps(b,r).forEach((s,i)=>L.push(`${i+1}. ${s[0]}: ${s[1]}${s[2]?' ('+s[2]+')':''}`));
+  L.push('','Alertas:');alerts(b,r).forEach(a=>L.push(`- ${a[1]}: ${a[2]}`));
+  return L.filter((x,i,A)=>!(x===''&&A[i-1]==='')).join('\n');
+}
+function tsv(){return['Barra\tdb (mm)\tld (cm)\tClase A (cm)\tClase B (cm)\tLs/db'].concat(BARS.map(x=>{const q=calc(x);return`No. ${x.n} (${x.i})\t${x.db}\t${q.ldCm}\t${q.aCm}\t${q.bCm}\t${q.ratio}`})).join('\n')}
+const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);msg(ok)}catch(e){msg('El navegador no permitió copiar.')}};
+$('bCopyM').onclick=()=>copy(memoText(),'Memoria copiada al portapapeles.');
+$('bCopyT').onclick=()=>copy(tsv(),'Tabla copiada: péguela en Excel.');
+
+const P=s=>String(s).replace(/ℓ/g,'l').replace(/ψt/g,'Psi_t').replace(/ψe/g,'Psi_e').replace(/λ/g,'lambda').replace(/√/g,'raiz ').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/→/g,'->').replace(/·/g,' x ').replace(/[^\x00-\xff]/g,'');
+function pdf(){
+  const b=bar(),r=calc(b),{jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'letter'}),PW=215.9,M=16;
+  let y=0;
+  const head=()=>{d.setFillColor(26,53,87);d.rect(0,0,PW,24,'F');d.setFillColor(46,125,50);d.rect(0,24,PW,1.6,'F');d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(13);d.text('EROTISMO ESTRUCTURAL S.A.S.',M,11);d.setFont('helvetica','normal');d.setFontSize(9);d.text('EROES  |  Ingeniería estructural  |  Duitama, Boyacá',M,17);d.text('Memoria de cálculo',PW-M,11,{align:'right'});const n=new Date();d.text(`${n.getDate()}/${n.getMonth()+1}/${n.getFullYear()}`,PW-M,17,{align:'right'});d.setTextColor(14,27,44);y=36};
+  const need=h=>{if(y+h>262){d.addPage();head()}};
+  const h2=t=>{need(14);d.setFont('helvetica','bold');d.setFontSize(12);d.setTextColor(26,53,87);d.text(P(t),M,y);d.setDrawColor(26,53,87);d.line(M,y+1.6,PW-M,y+1.6);y+=8;d.setTextColor(14,27,44)};
+  const para=(t,sz=10,st_='normal',ind=0)=>{d.setFont('helvetica',st_);d.setFontSize(sz);const ls=d.splitTextToSize(P(t),PW-2*M-ind);need(ls.length*sz*.42+1);d.text(ls,M+ind,y);y+=ls.length*sz*.42+1.5};
+  head();
+  d.setFont('helvetica','bold');d.setFontSize(16);d.text('Empalme por traslapo de barras a tracción',M,y);y+=6;
+  d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(75,91,114);d.text('NSR-10, numerales C.12.2.2, C.12.2.4 y C.12.15',M,y);d.setTextColor(14,27,44);y+=8;
+  if(st.proj)para('Proyecto: '+st.proj,10,'bold');if(st.elem)para('Elemento: '+st.elem,10,'bold');y+=2;
+  h2('1. Datos de entrada');
+  const rows=[['Barra',`No. ${b.n} (${b.i}), db = ${b.db} mm`],["Resistencia del concreto f'c",`${r.fc} MPa`],['Fluencia del acero fy',`${r.fy} MPa`],['Condición',r.c1?'Caso 1: separación y recubrimiento normales':'Otros casos'],['ψt, ubicación',st.pt],['ψe, epóxico',st.pe],['λ, tipo de concreto',st.lam],['Clase de empalme',`Clase ${st.cls}${st.c1&&st.c2?' (cumple C.12.15.2)':''}`]];
+  d.setFontSize(10);rows.forEach((x,i)=>{need(7);if(i%2===0){d.setFillColor(242,245,249);d.rect(M,y-4.6,PW-2*M,6.6,'F')}d.setFont('helvetica','normal');d.text(P(x[0]),M+2,y);d.setFont('helvetica','bold');d.text(P(x[1]),M+75,y);y+=6.6});y+=4;
+  h2('2. Procedimiento');
+  steps(b,r).forEach((s,i)=>{para(`${i+1}. ${s[0]}${s[2]?'  ['+s[2]+']':''}`,10,'bold');para(s[1],10,'normal',5)});y+=2;
+  need(24);d.setFillColor(46,125,50);d.roundedRect(M,y,PW-2*M,20,2,2,'F');d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(20);d.text(`Ls = ${r.lsCm} cm`,M+6,y+13);d.setFontSize(10);d.setFont('helvetica','normal');d.text(P(`Empalme Clase ${st.cls} a tracción, barra No. ${b.n}. En obra: ${r.obra} cm (${r.ratio} db)`),PW-M-6,y+12.5,{align:'right'});d.setTextColor(14,27,44);y+=28;
+  h2('3. Verificaciones normativas');alerts(b,r).forEach(a=>{para(a[1],10,'bold');para(a[2],9.5,'normal',4)});y+=2;
+  h2('4. Tabla de empalmes con los mismos parámetros');
+  const cols=['Barra','db (mm)','ld (cm)','Clase A (cm)','Clase B (cm)','Ls/db'],cx=[M+2,M+60,M+85,M+110,M+140,M+170];
+  need(8);d.setFont('helvetica','bold');d.setFontSize(9.5);cols.forEach((c,i)=>d.text(c,cx[i],y));d.line(M,y+1.5,PW-M,y+1.5);y+=6;
+  d.setFont('helvetica','normal');BARS.forEach(x=>{const q=calc(x);need(6);if(x.n===b.n){d.setFillColor(222,239,223);d.rect(M,y-4,PW-2*M,5.8,'F')}[`No. ${x.n} (${x.i})`,x.db,q.ldCm,q.aCm,q.bCm,q.ratio].forEach((v,i)=>d.text(String(v),cx[i],y));y+=5.8});
+  const pages=d.getNumberOfPages();for(let i=1;i<=pages;i++){d.setPage(i);d.setFontSize(8);d.setTextColor(75,91,114);d.text(P('Herramienta de apoyo al diseño. La responsabilidad del diseño estructural es del ingeniero diseñador (Ley 400 de 1997).'),M,271);d.text(`Página ${i} de ${pages}`,PW-M,276,{align:'right'});d.text('Erotismo Estructural S.A.S.',M,276)}
+  return d.output('blob');
+}
+$('bPdf').onclick=()=>{
+  if(!window.jspdf){msg('No se pudo cargar el generador de PDF. Use Copiar memoria.');return}
+  try{const b=bar(),u=URL.createObjectURL(pdf()),a=document.createElement('a');a.href=u;a.download=`Empalme_No${b.n}_Clase${st.cls}_EROES.pdf`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);msg('Memoria descargada.')}
+  catch(e){msg('No se pudo generar el PDF. Use Copiar memoria.')}
+};
+let dp=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('bInst').classList.remove('hidden')});
+$('bInst').onclick=async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice}catch(e){}dp=null;$('bInst').classList.add('hidden')};
+window.addEventListener('appinstalled',()=>{$('bInst').classList.add('hidden');msg('App instalada.')});
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone)$('iosTip').classList.remove('hidden');
+if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+render();
+}
+</script>
+</body>
+</html>
